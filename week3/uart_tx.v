@@ -1,7 +1,7 @@
 module uart_tx(
     input clk, reset, tx_start,baud_tick,
     input [7:0]din,
-    output tx, tx_busy
+    output reg tx, tx_busy
 );
   parameter integer IDLE = 2'b00;
   parameter integer START = 2'b01;
@@ -33,7 +33,7 @@ always @(posedge clk or posedge reset)
                 end
               START : 
                 begin
-                  if(tx_start)
+                    if(baud_tick)
                     begin
                       state <= DATA;
                     end
@@ -46,6 +46,7 @@ always @(posedge clk or posedge reset)
                       if(bit_count == 7)
                         begin
                           state <= STOP;
+                            bit_count <= 0;
                         end
                       else 
                         begin
@@ -62,7 +63,7 @@ always @(posedge clk or posedge reset)
                 end
               default : 
                 begin
-                  state <= IDLE
+                  state <= IDLE;
                 end
           endcase
         end
