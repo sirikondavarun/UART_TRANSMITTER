@@ -1,93 +1,231 @@
-# **UART Transmitter – Week 1**
+# UART Transmitter and Receiver Design Using Verilog HDL
 
-### **1. UART Frame Format**
+A four-week UART design and verification project developed as part of the **Altrion Technologies VLSI Internship**.
 
-UART (Universal Asynchronous Receiver/Transmitter) is a serial communication protocol that transfers data one bit at a time.
-For this project, we use the following configuration:
+## Project Overview
 
-- Data bits: 8
+This project focuses on understanding, designing, implementing and verifying a UART (Universal Asynchronous Receiver/Transmitter) communication system using Verilog HDL.
 
-- Start bits: 1
+The project was developed progressively over four weeks, starting with UART protocol fundamentals and baud-rate calculations, followed by baud-rate generator implementation, transmitter FSM design, and finally receiver implementation with mid-bit sampling and loopback verification.
 
-- Stop bits: 1
+The complete design was simulated using **Siemens QuestaSim 10.7c**.
 
-- Parity: None
+## Project Objectives
 
-- Data transmission order: LSB first
+- Understand UART serial communication and frame structure.
+- Calculate baud-rate divider values for a 50 MHz system clock.
+- Design a parameterized baud-rate generator.
+- Implement a UART transmitter using a Finite State Machine (FSM).
+- Implement a UART receiver with mid-bit start-bit validation.
+- Integrate transmitter and receiver modules.
+- Verify serial communication using loopback simulation and testbenches.
 
-<img width="1297" height="531" alt="UART_Week1_Frame" src="https://github.com/user-attachments/assets/38fb3bf0-4ccb-4016-9ee9-8c4eecbac12a" />
+## Development Progress
 
-- Idle state: TX remains HIGH (logic 1).
+### Week 1 – UART Fundamentals and Design Planning
 
-- Start bit: TX goes LOW (logic 0) to indicate the beginning of a frame.
+**Focus:** Understanding the UART protocol and planning the transmitter architecture.
 
-- Data bits: 8 bits are transmitted, starting with the Least Significant Bit (LSB).
+Topics covered:
 
-- Stop bit: TX returns HIGH (logic 1), indicating the end of the frame.
+- UART frame structure.
+- Idle HIGH and start LOW conditions.
+- Eight data bits transmitted LSB first.
+- Stop bit HIGH.
+- Baud-rate calculations for a 50 MHz clock.
+- Baud mismatch and its effect on serial communication.
+- Definition of transmitter input and output interfaces.
 
-### **2. Clock Divider Calculations**
+Proposed transmitter interface:
 
-System clock frequency = 50 MHz
+| Signal | Description |
+|---|---|
+| `clk` | System clock |
+| `rst` | Reset |
+| `tx_start` | Transmission request |
+| `din[7:0]` | Parallel input data |
+| `tx` | Serial output |
+| `tx_busy` | Transmission status |
 
-Formula : Clock cycles per bit = System clock frequency / Baud rate
+### Week 2 – Baud Rate Generator
 
-- **For 9600 baud**
+**Focus:** Implementing a parameterized baud-rate generator.
 
-    N = 50,000,000 / 9600
+Implemented a clock divider that generates a one-clock-cycle baud tick for UART timing.
 
-    N = 5208.33
+Configuration:
 
-Approximately 5208 clock cycles per bit.
+| Parameter | Value |
+|---|---:|
+| Clock frequency | 50 MHz |
+| Clock period | 20 ns |
+| Baud rate | 9600 bps |
+| Divider | 5208 |
+| Higher baud-rate configuration | 115200 bps |
+| Corresponding divider | Approximately 434 |
 
-- **For 115200 baud**
+Verification included:
 
-    N = 50,000,000 / 115200
+- Parameterized divider implementation.
+- Counter operation and reset verification.
+- One-cycle tick generation.
+- QuestaSim simulation and waveform inspection.
 
-    N = 434.03
+### Week 3 – UART Transmitter FSM
 
-Approximately 434 clock cycles per bit.
-The clock divider generates a timing pulse after the required number of system clock cycles.
+**Focus:** Serial transmission using a Finite State Machine.
 
-### **3. Understanding Baud Rate Mismatch**
+Implemented a UART transmitter with four states:
 
-Baud rate mismatch occurs when the UART transmitter and receiver operate at different communication speeds.
-For successful communication, both devices should use compatible baud rates.
-If the transmitter and receiver have significantly different baud rates:
+| State | Function |
+|---|---|
+| IDLE | Waits for transmission request |
+| START | Generates the start bit |
+| DATA | Transmits eight data bits, LSB first |
+| STOP | Generates the stop bit |
 
-- The receiver may sample data bits at incorrect times.
+Features:
 
-- Received data may become corrupted.
+- Parallel-to-serial data conversion.
+- Shift-register-based transmission.
+- Bit counter for eight data bits.
+- `tx_busy` status indication.
+- Baud-tick-controlled state transitions.
 
-- The PC terminal may display garbage characters.
+**Verification:** Transmitted and reconstructed the string `HELLO` using a simulation testbench.
 
-- Framing errors may occur if the receiver does not detect the expected stop bit correctly.
+### Week 4 – UART Receiver and Loopback Verification
 
-Therefore, matching baud rates is important for reliable UART communication.
+**Focus:** Receiver implementation and complete TX-RX loopback testing.
 
-### **4. UART Transmitter Module Port Planning**
+Implemented a UART receiver with four FSM states:
 
-The planned UART transmitter module will use the following ports.
+| State | Function |
+|---|---|
+| IDLE | Detects the start-bit LOW level |
+| START | Validates the start bit at its midpoint |
+| DATA | Samples eight serial data bits |
+| STOP | Validates the stop bit and asserts `rx_done` |
 
-<img width="1268" height="780" alt="UART_Module_Port_Planning" src="https://github.com/user-attachments/assets/49287f83-5783-4b15-80c5-65bb8a8d351d" />
+**Mid-bit sampling:**
 
-**INPUT PORTS**
-- **clk** – Clock Input: Provides the 50 MHz clock to synchronize transmitter operations.
-- **rst** – Reset Input: Resets the UART transmitter to its initial state.
-- **tx_start** – Transmission Start: Initiates data transmission when the transmitter is ready.
-- **din[7:0]** – Data Input: Accepts 8-bit parallel data for serial transmission, LSB first.
-  
-**OUTPUT PORTS**
-- **tx** – Serial Data Output: Transmits the start bit, 8 data bits and stop bit serially.
-- **tx_busy** – Transmission Status: Indicates whether the transmitter is currently transmitting data.
+For a divider of 5208:
 
-### **5. CONCLUSION**
+- Half-bit delay: 2604 clock cycles.
+- The receiver validates the start bit at its midpoint.
+- Data bits are sampled at one-bit intervals.
+- Received bits are reconstructed into an 8-bit parallel output.
 
-Successfully completed Week 1 of the UART Transmitter Design project.
-During this week, I covered UART fundamentals, frame structure, baud rate calculations, baud rate mismatch, and transmitter module port planning.
-**Key Achievement:** Completed the fundamental design study and documentation required before RTL implementation.
+**Loopback integration:**
 
-BY: VARUN SIRIKONDA
+The transmitter output is connected directly to the receiver input.
 
-PROJECT: UART Transmitter Design
+`UART TX → UART RX`
 
-PHASE: Week 1 – Fundamentals & Planning
+**Verification result:**
+
+The testbench transmitted five characters and verified the received bytes.
+
+| Character | Expected hexadecimal | Result |
+|---|---|---|
+| H | `48` | PASS |
+| E | `45` | PASS |
+| L | `4C` | PASS |
+| L | `4C` | PASS |
+| O | `4F` | PASS |
+
+**Final received data: HELLO**
+
+All five byte comparisons passed in QuestaSim simulation.
+
+## System Architecture
+
+The project uses the following module structure:
+
+```text
+                 UART SYSTEM
+                      |
+             +--------+--------+
+             |                 |
+        Baud Generator    UART Transmitter
+             |                 |
+          Baud Tick         Serial TX
+                               |
+                               |
+                         Loopback Link
+                               |
+                               v
+                         UART Receiver
+                               |
+                          Data Output
+                               |
+                           rx_done
+```
+
+## Repository Structure
+
+```text
+UART_TRANSMITTER/
+│
+├── week1/
+│   └── README.md
+│
+├── week2/
+│   ├── RTL and testbench files
+│   ├── README.md
+│   └── results/
+│
+├── week3/
+│   ├── RTL and testbench files
+│   ├── README.md
+│   └── results/
+│
+└── week4/
+    ├── baud_gen.v
+    ├── uart_tx.v
+    ├── uart_rx.v
+    ├── uart_system.v
+    ├── tb_uart_loopback.v
+    ├── README.md
+    └── results/
+        ├── transcript_uart_loopback.png
+        ├── waveforms_uart_loopback.png
+        └── zoomed_waveform_uart_loopback.png
+```
+
+## Tools and Technologies
+
+| Tool / Technology | Purpose |
+|---|---|
+| Verilog HDL | RTL design |
+| Siemens QuestaSim 10.7c | Simulation and verification |
+| Visual Studio Code | Code editing |
+| Git | Version control |
+| GitHub | Source code and project documentation |
+
+## Simulation and Verification
+
+The project was verified through Verilog testbenches and QuestaSim simulations.
+
+Verification covered:
+
+- Baud-rate tick generation.
+- UART transmitter FSM operation.
+- Serial data transmission.
+- UART receiver start-bit validation.
+- Eight-bit data reception.
+- Stop-bit validation.
+- TX-to-RX loopback communication.
+- Byte-by-byte comparison of received data.
+
+The Week 4 loopback simulation successfully received all five characters of `HELLO`.
+
+## Final Outcome
+
+Completed a four-week UART development project covering protocol fundamentals, baud-rate generation, transmitter FSM design, receiver FSM design and loopback verification.
+
+The final simulation demonstrated successful serial transmission and reception of `HELLO`, with all five received bytes matching the expected values.
+
+**Project Status: Four-week RTL design and simulation work completed.**
+
+**Note:** This project was verified through simulation in QuestaSim. Physical FPGA hardware validation is not claimed.
